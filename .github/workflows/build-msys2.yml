@@ -2,11 +2,6 @@ name: Build chiaki-ng msys2 x86 Windows
 
 on:
   workflow_dispatch:
-    inputs:
-      libplacebo_version:
-        description: "libplacebo git tag to build"
-        required: false
-        default: "3be579e6c7f6b421d9ac3ab4860edc437c50b3eb"
 
 permissions:
   contents: read
@@ -15,6 +10,7 @@ jobs:
   build-windows_x64-msys2:
     name: Build windows msys2 version
     runs-on: windows-latest
+    timeout-minutes: 30
     defaults:
       run:
         shell: msys2 {0}
@@ -24,10 +20,11 @@ jobs:
         run: |
           git config --global core.autocrlf false
           git config --global core.eol lf
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           submodules: recursive
-      - uses: msys2/setup-msys2@v2
+          persist-credentials: false
+      - uses: msys2/setup-msys2@44f5200f40cc9c28b5d3fdc83540783f92d61f5e # v2
         with:
           msystem: mingw64
           update: true
@@ -75,11 +72,12 @@ jobs:
         run: |
           scripts/build-libplacebo-windows.sh
         env:
-          LIBPLACEBO_VERSION: ${{ github.event.inputs.libplacebo_version }}
+          LIBPLACEBO_VERSION: "3be579e6c7f6b421d9ac3ab4860edc437c50b3eb"
 
       - name: Setup ffmpeg
         run: |
-          curl -LO https://github.com/streetpea/FFmpeg-Builds/releases/download/latest/ffmpeg-n9.0-latest-win64-gpl-shared-9.0.zip
+          curl --fail --location --remote-name https://github.com/streetpea/FFmpeg-Builds/releases/download/latest/ffmpeg-n9.0-latest-win64-gpl-shared-9.0.zip
+          echo 'ebf76dbec4e697bd71390c9e448487580020d3854422ed13544992b245b5c249  ffmpeg-n9.0-latest-win64-gpl-shared-9.0.zip' | sha256sum --check --strict
           unzip ffmpeg-n9.0-latest-win64-gpl-shared-9.0.zip
           cp -a "ffmpeg-n9.0-latest-win64-gpl-shared-9.0/bin/." /mingw64/bin
           cp -a "ffmpeg-n9.0-latest-win64-gpl-shared-9.0/include/." /mingw64/include
@@ -113,24 +111,9 @@ jobs:
           echo "RELEASE_PACKAGE_PATH=${RELEASE_PACKAGE_FILE}" >> $GITHUB_ENV
 
       - name: Upload chiaki-ng Artifact
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: chiaki-ng-win_x64-MSYS2-Release-portable.zip
           path: ${{ env.RELEASE_PACKAGE_PATH }}
           if-no-files-found: error
-          retention-days: 7
-
-      - name: Compile .ISS to .EXE Installer
-        uses: Minionguyjpro/Inno-Setup-Action@v1.2.9
-        with:
-          path: "scripts/chiaki-ng.iss"
-          options: /O+
-
-      - name: Upload chiaki-ng Artifact
-        uses: actions/upload-artifact@v7
-        with:
-          name: chiaki-ng-win_x64-MSYS2-Release-installer.exe
-          path: chiaki-ng-windows-installer.exe
-          if-no-files-found: error
-          retention-days: 7
-          
+          retention-days: 3
